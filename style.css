@@ -1,1 +1,3 @@
-
+body { margin:0; background:#000; color:white; font-family:sans-serif; overflow:hidden; }
+#hud { position:fixed; top:10px; left:0; right:0; text-align:center; z-index:10; pointer-events:none; }
+canvas { display:block; }

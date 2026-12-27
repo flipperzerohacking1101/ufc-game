@@ -16,7 +16,7 @@ hud.innerHTML=`<div style="flex:1;background:#333;height:22px;border:2px solid w
 document.body.appendChild(hud);
 const help=document.createElement('div');
 help.style.cssText='position:fixed;bottom:12px;left:0;right:0;text-align:center;color:white;z-index:20;font-family:sans-serif';
-help.textContent='RED: WASD + F front / G rear / SHIFT=hook  |  BLUE: Arrows + K front / L rear / CTRL=hook';
+help.textContent='RED: WASD + F front / G rear / SHIFT=hook / SPACE=body  |  BLUE: Arrows + K front / L rear / .=hook / /=body';
 document.body.appendChild(help);
 
 function part(geo,color,x,y,z){const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color,roughness:0.7}));m.position.set(x,y,z);m.castShadow=true;return m;}
@@ -47,23 +47,29 @@ const keys={};
 addEventListener('keydown',e=>{
   const k=e.key.toLowerCase(); if(keys[e.code]) return; keys[k]=true; keys[e.code]=true;
   if(e.key.startsWith('Arrow')) e.preventDefault();
-  const redMod=keys['ShiftLeft'] || keys['ShiftRight'];
-  const blueMod=keys['ControlLeft'] || keys['ControlRight'];
-  if(k==='f') doPunch(red,blue,'front',redMod);
-  if(k==='g') doPunch(red,blue,'rear',redMod);
-  if(k==='k') doPunch(blue,red,'front',blueMod);
-  if(k==='l') doPunch(blue,red,'rear',blueMod);
+  if(k===' ') e.preventDefault();
+  const redHook=keys['ShiftLeft']||keys['ShiftRight'];
+  const redBody=keys['Space'];
+  const blueHook=keys['Period'];
+  const blueBody=keys['Slash'];
+  if(k==='f') doPunch(red,blue,'front',redHook,redBody);
+  if(k==='g') doPunch(red,blue,'rear',redHook,redBody);
+  if(k==='k') doPunch(blue,red,'front',blueHook,blueBody);
+  if(k==='l') doPunch(blue,red,'rear',blueHook,blueBody);
 });
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false; keys[e.code]=false;});
 
-function doPunch(att,def,frontRear,isHook){
+function doPunch(att,def,frontRear,isHook,isBody){
   if(att.userData.punch>0) return;
   const frontArm = att.userData.stance==='orthodox' ? att.userData.armL : att.userData.armR;
   const rearArm  = att.userData.stance==='orthodox' ? att.userData.armR : att.userData.armL;
   const arm = frontRear==='front' ? frontArm : rearArm;
-  const dmg = isHook ? (frontRear==='front'?6:9) : (frontRear==='front'?4:7);
-  const speed = isHook ? 16 : 12;
-  att.userData.punch=speed; att.userData.punchArm=arm; att.userData.isHook=isHook;
+  let dmg=4, speed=12;
+  if(isHook && isBody) { dmg = frontRear==='front'?5:7; speed=16; }
+  else if(isHook) { dmg = frontRear==='front'?6:9; speed=16; }
+  else if(isBody) { dmg = frontRear==='front'?3:5; speed=12; }
+  else { dmg = frontRear==='front'?4:7; speed=12; }
+  att.userData.punch=speed; att.userData.punchArm=arm; att.userData.isHook=isHook; att.userData.isBody=isBody;
   const dist=att.position.distanceTo(def.position);
   if(dist < (isHook?1.55:1.4)){
     def.userData.hp=Math.max(0,def.userData.hp-dmg); def.userData.flash=8;
@@ -89,8 +95,9 @@ function animate(){
       f.userData.punch--;
       const a=f.userData.punchArm; const max=f.userData.isHook?16:12;
       const ext=Math.sin((max-f.userData.punch)/max*Math.PI);
-      if(f.userData.isHook){ a.rotation.y = a.userData.side * ext * 1.1; a.rotation.x=-0.6-ext*0.3; }
-      else { a.rotation.y=0; a.rotation.x=-0.6-ext*1.1; }
+      const bodyAim = f.userData.isBody ? 0.5 : 0;
+      if(f.userData.isHook){ a.rotation.y = a.userData.side * ext * 1.1; a.rotation.x=-0.6-ext*0.3+bodyAim; }
+      else { a.rotation.y=0; a.rotation.x=-0.6-ext*1.1+bodyAim; }
       a.userData.elbow.rotation.x=-1.8+ext*1.7;
     }
     if(f.userData.flash>0){f.userData.flash--;f.userData.torso.material.color.setHex(0xff6666);}

@@ -16,7 +16,7 @@ hud.innerHTML=`<div style="flex:1;background:#333;height:22px;border:2px solid w
 document.body.appendChild(hud);
 const help=document.createElement('div');
 help.style.cssText='position:fixed;bottom:12px;left:0;right:0;text-align:center;color:white;z-index:20;font-family:sans-serif';
-help.textContent='RED: WASD + F front / G rear / SHIFT=hook  |  BLUE: Arrows + K front / L rear / ;=hook';
+help.textContent='RED: WASD + F front / G rear / SHIFT=hook  |  BLUE: Arrows + K front / L rear / CTRL=hook';
 document.body.appendChild(help);
 
 function part(geo,color,x,y,z){const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color,roughness:0.7}));m.position.set(x,y,z);m.castShadow=true;return m;}
@@ -37,7 +37,6 @@ function makeFighter(shorts,gloves,x){
     s.add(e); s.rotation.z=0.5*side; s.rotation.x=-0.6; e.rotation.x=-1.8;
     s.userData.elbow=e; s.userData.side=side; g.add(s); return s;
   }
-  // orthodox: front = left hand = side -1. Later stance flip changes this.
   g.userData={armL:arm(-1),armR:arm(1),torso,hp:100,punch:0,punchArm:null,flash:0,stance:'orthodox'};
   g.position.set(x,0,0); scene.add(g); return g;
 }
@@ -46,20 +45,19 @@ const blue=makeFighter(0x2266dd,0x2266dd,2.2);
 
 const keys={};
 addEventListener('keydown',e=>{
-  const k=e.key.toLowerCase(); if(keys[k]) return; keys[k]=true;
+  const k=e.key.toLowerCase(); if(keys[e.code]) return; keys[k]=true; keys[e.code]=true;
   if(e.key.startsWith('Arrow')) e.preventDefault();
-  const redMod=keys['shift'];
-  const blueMod=keys[';'];
+  const redMod=keys['ShiftLeft'] || keys['ShiftRight'];
+  const blueMod=keys['ControlLeft'] || keys['ControlRight'];
   if(k==='f') doPunch(red,blue,'front',redMod);
   if(k==='g') doPunch(red,blue,'rear',redMod);
   if(k==='k') doPunch(blue,red,'front',blueMod);
   if(k==='l') doPunch(blue,red,'rear',blueMod);
 });
-addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false; keys[e.code]=false;});
 
 function doPunch(att,def,frontRear,isHook){
   if(att.userData.punch>0) return;
-  // front = lead arm, rear = power arm, flips with stance
   const frontArm = att.userData.stance==='orthodox' ? att.userData.armL : att.userData.armR;
   const rearArm  = att.userData.stance==='orthodox' ? att.userData.armR : att.userData.armL;
   const arm = frontRear==='front' ? frontArm : rearArm;
